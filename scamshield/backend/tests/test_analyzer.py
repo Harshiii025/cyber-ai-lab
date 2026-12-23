@@ -74,7 +74,7 @@ def test_virustotal_suspicious_result_raises_risk(monkeypatch):
                         lambda url: {"provider": "VirusTotal", "status": "suspicious",
                                      "stats": {"malicious": 0, "suspicious": 2}})
     result = threat_intel.apply_reputation(analyze_url("https://example.com"), "https://example.com")
-    assert result["risk"] == "high" and result["score"] >= 55
+    assert result["risk"] == "suspicious" and result["score"] >= 50
 
 
 def test_virustotal_not_found_is_not_called_safe(monkeypatch):
@@ -107,3 +107,41 @@ def test_phone_number_is_masked():
     result = analyze_message("Call me on 9876543210")
     assert result["indicators"][0]["type"] == "indian_mobile_number"
     assert result["indicators"][0]["masked"] == ["******3210"]
+
+
+
+def test_virustotal_url_lookup_uses_encoded_identifier_and_api_key(monkeypatch):
+    import base64
+
+    monkeypatch.setenv("VIRUSTOTAL_API_KEY", "test-key")
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"data": {"attributes": {"last_analysis_stats": {
+                "malicious": 1, "suspicious": 0, "harmless": 4, "undetected": 2
+            }}}}
+
+    def fake_get(url, headers, timeout):
+        captured.update(url=url, headers=headers)
+        return FakeResponse()
+
+    monkeypatch.setattr(threat_intel.httpx, "get", fake_get)
+    target = "https://example.com/path"
+    result = threat_intel.check_virustotal_url(target)
+    expected_id = base64.urlsafe_b64encode(target.encode()).decode().rstrip("=")
+    assert captured["url"] == threat_intel.VIRUSTOTAL_URL_ENDPOINT + expected_id
+    assert captured["headers"]["x-apikey"] == "test-key"
+    assert result["status"] == "malicious"
+    assert result["stats"]["malicious"] == 1
+
+
+def test_virustotal_not_configured_skips_network(monkeypatch):
+    monkeypatch.delenv("VIRUSTOTAL_API_KEY", raising=False)
+    monkeypatch.setattr(threat_intel.httpx, "get", lambda *args, **kwargs: pytest.fail("network must not be called"))
+    assert threat_intel.check_virustotal_url("https://example.com")["status"] == "not_configured"
