@@ -129,7 +129,7 @@ $("messageForm").addEventListener("submit", event => {
   event.preventDefault();
   const message = $("messageInput").value.trim();
   if (!message) return showError(t("enterMessage"));
-  analyse("/api/analyze/message", { message });
+  analyse("/api/analyze/message", { message, language: state.language });
 });
 
 $("qrInput").addEventListener("change", async event => {

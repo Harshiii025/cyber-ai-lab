@@ -2,14 +2,15 @@
 
 **Detect the scam before it detects you.**
 
-SCAMSHIELD is a multilingual web app that helps people inspect suspicious QR codes, URLs and messages before interacting with them.
+SCAMSHIELD helps inspect suspicious QR codes, URLs and messages before interacting with them.
 
 ## Features
 - Browser-side QR decoding and destination inspection.
-- Explainable URL heuristics for deceptive URL structures, raw IPs, punycode, shorteners, suspicious terms and insecure transport.
-- Optional Google Safe Browsing URL reputation lookup.
-- Scam-message rules for OTP theft, urgency, fake KYC/account blocks, prize bait, suspicious links, payment requests and UPI collect/PIN tricks.
-- English, Hindi and Punjabi interface.
+- Explainable URL heuristics and optional Google Safe Browsing reputation lookup.
+- Scam-message pattern checks in English, Hindi and Punjabi.
+- Detection of possible UPI IDs and Indian mobile-number patterns in messages, shown masked.
+- UPI identifiers and phone numbers are informational indicators only; they are not checked against a fraud-report database and do not prove fraud.
+- Risk reports explain signals and limitations.
 
 ## Run locally
 Requires Python 3.10+.
@@ -22,34 +23,21 @@ Requires Python 3.10+.
 
 Open http://127.0.0.1:8000
 
-## Optional threat intelligence
-Create a Google Safe Browsing API key and set it as an environment variable. Never commit the key.
-
+## Optional Google Safe Browsing
+Set SAFE_BROWSING_API_KEY in your environment. Never commit API keys.
 Windows PowerShell:
     $env:SAFE_BROWSING_API_KEY="your-key"
     uvicorn backend.app.main:app --reload
 
-macOS / Linux:
-    export SAFE_BROWSING_API_KEY="your-key"
-    uvicorn backend.app.main:app --reload
-
-When configured, the submitted URL is sent to Google Safe Browsing for a reputation lookup. If the provider is unavailable, SCAMSHIELD keeps the local result and labels the lookup unavailable. Without a key, only local checks run.
+The submitted URL is sent to Google for reputation lookup only when configured. SCAMSHIELD never visits the submitted URL. A no-match result is not a safety guarantee.
 
 ## Risk interpretation
 - **High:** strong warning signals or a known threat match.
-- **Suspicious:** one or more warning signals need manual verification.
-- **Low:** no warning signals found by enabled checks; it does not mean safe.
+- **Suspicious:** warning signals need manual verification.
+- **Low:** no warning signs found by enabled checks; it does not mean safe.
 
-A clean reputation lookup is not a guarantee. New, targeted or unreported scams may not appear in threat feeds. Message analysis cannot authenticate a sender or verify a payment.
-
-## Privacy and safety
-SCAMSHIELD never opens or fetches the submitted destination. The optional reputation lookup sends the submitted URL to Google when configured. Message text is processed by the local API and is not persisted by this application. QR decoding happens in the browser. Do not submit passwords, OTPs, bank details or other secrets.
+## Privacy
+Message text is processed in memory and not persisted by this app. Phone numbers and possible UPI IDs are masked in the response. Do not submit OTPs, passwords, bank details or other secrets. QR decoding occurs in the browser.
 
 ## Tests
-From the scamshield directory, run: pytest -q
-
-## Roadmap
-- Optional VirusTotal adapter with explicit disclosure and rate-limit handling.
-- Expand Hindi and Punjabi scam-language coverage with a reviewed test corpus.
-- Add rate limiting, request-size controls and deployment hardening.
-- Add QR image dimension/size validation and accessibility tests.
+From this directory run: pytest -q

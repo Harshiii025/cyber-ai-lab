@@ -1,4 +1,4 @@
-"""Explainable scam-signal analysis. User-supplied URLs are never fetched."""
+"""Explainable scam-signal analysis for English, Hindi and Punjabi messages."""
 from __future__ import annotations
 import ipaddress
 import re
@@ -7,16 +7,20 @@ from urllib.parse import urlsplit
 URL_SHORTENERS={"bit.ly","tinyurl.com","t.co","goo.gl","is.gd","cutt.ly","rb.gy","shorturl.at","ow.ly","tiny.cc","buff.ly"}
 SUSPICIOUS_TERMS={"verify","verification","kyc","urgent","suspend","blocked","claim","prize","winner","refund","payment","bank","update","free","gift","reward","otp","password","wallet","login"}
 MESSAGE_PATTERNS=[
-(r"\b(otp|one.?time password)\b","OTP mentioned: never share an OTP with another person."),
-(r"\b(urgent|immediately|within \d+ hours?|act now|last chance)\b","Uses urgency or pressure to make you act quickly."),
-(r"\b(kyc|account.{0,25}(block|suspend)|blocked|suspended|बंद|ब्?लॉक)\b","Threatens account restriction or asks for KYC/account verification."),
-(r"\b(prize|lottery|winner|won|gift card|free reward|इनाम|लॉटरी)\b","Uses a prize or reward claim, a common social-engineering lure."),
-(r"\b(click|tap|open)\b.{0,40}\b(link|here|below)\b","Urges you to open a link."),
-(r"\b(send|pay|transfer)\b.{0,40}\b(money|fee|rupees?|inr|upi|रुपये|पैसे)\b","Asks for a payment or money transfer."),
-(r"\b(refund|cashback|रिफंड|कैशबैक)\b","Mentions a refund or cashback that may be used as bait."),
-(r"\b(collect request|request money|approve payment|upi pin|pin to receive)\b","Mentions a UPI collect/payment approval flow. Never enter your UPI PIN to receive money."),
-(r"\b(share|send|tell me)\b.{0,30}\b(otp|pin|password)\b","Requests confidential authentication information."),
+(r"\b(otp|one.?time password)\b|ओटीपी|ਓਟੀਪੀ","otp"),
+(r"\b(urgent|immediately|within \d+ hours?|act now|last chance)\b|तुरंत|अभी|जल्दी|ਤੁਰੰਤ|ਹੁਣੇ","urgency"),
+(r"\b(kyc|account.{0,25}(block|suspend)|blocked|suspended)\b|खाता.{0,12}(बंद|ब्लॉक)|बंद.{0,12}खाता|ਖਾਤਾ.{0,12}(ਬੰਦ|ਬਲੌਕ)|ਬੰਦ.{0,12}ਖਾਤਾ","account"),
+(r"\b(prize|lottery|winner|won|gift card|free reward)\b|इनाम|लॉटरी|जीतें|ਜਿੱਤ|ਇਨਾਮ|ਲਾਟਰੀ","prize"),
+(r"\b(click|tap|open)\b.{0,40}\b(link|here|below)\b|लिंक पर क्लिक|यहाँ क्लिक|ਲਿੰਕ ਤੇ ਕਲਿੱਕ|ਇੱਥੇ ਕਲਿੱਕ","link"),
+(r"\b(send|pay|transfer)\b.{0,40}\b(money|fee|rupees?|inr|upi)\b|पैसे भेजें|रुपये भेजें|भुगतान करें|ਪੈਸੇ ਭੇਜੋ|ਰੁਪਏ ਭੇਜੋ|ਭੁਗਤਾਨ ਕਰੋ","payment"),
+(r"\b(refund|cashback)\b|रिफंड|कैशबैक|ਵਾਪਸੀ|ਕੈਸ਼ਬੈਕ","refund"),
+(r"\b(collect request|request money|approve payment|upi pin|pin to receive)\b|कलेक्ट रिक्वेस्ट|पैसे प्राप्त करने के लिए.{0,20}पिन|यूपीआई पिन|ਕਲੈਕਟ ਬੇਨਤੀ|ਪੈਸੇ ਲੈਣ ਲਈ.{0,20}ਪਿੰਨ|ਯੂਪੀਆਈ ਪਿੰਨ","upi"),
+(r"\b(share|send|tell me)\b.{0,30}\b(otp|pin|password)\b|ओटीपी.{0,20}(बताएं|भेजें|साझा)|पिन.{0,20}(बताएं|भेजें|साझा)|ਓਟੀਪੀ.{0,20}(ਦੱਸੋ|ਭੇਜੋ|ਸਾਂਝਾ)|ਪਿੰਨ.{0,20}(ਦੱਸੋ|ਭੇਜੋ|ਸਾਂਝਾ)","secret"),
 ]
+EXPLANATIONS={
+"en":{"otp":"Mentions an OTP. Never share an OTP with another person.","urgency":"Uses urgency or pressure to make you act quickly.","account":"Threatens account restriction or asks for KYC/account verification.","prize":"Uses a prize or reward claim, a common social-engineering lure.","link":"Urges you to open a link.","payment":"Asks for a payment or money transfer.","refund":"Mentions a refund or cashback that may be used as bait.","upi":"Mentions a UPI collect/payment approval flow. Never enter your UPI PIN to receive money.","secret":"Requests confidential authentication information."},
+"hi":{"otp":"OTP का उल्लेख है। अपना OTP किसी दूसरे व्यक्ति के साथ साझा न करें।","urgency":"जल्दी कार्रवाई करने का दबाव बनाया जा रहा है।","account":"खाता बंद/ब्लॉक करने की धमकी या KYC सत्यापन की मांग है।","prize":"इनाम या लॉटरी का लालच दिया जा रहा है।","link":"आपको किसी लिंक को खोलने के लिए कहा जा रहा है।","payment":"पैसे भेजने या भुगतान करने की मांग है।","refund":"रिफंड या कैशबैक का लालच हो सकता है।","upi":"UPI कलेक्ट/पेमेंट अप्रूवल का संकेत है। पैसे पाने के लिए UPI PIN कभी न डालें।","secret":"गोपनीय OTP, PIN या पासवर्ड मांगा जा रहा है।"},
+"pa":{"otp":"OTP ਦਾ ਜ਼ਿਕਰ ਹੈ। ਆਪਣਾ OTP ਕਿਸੇ ਹੋਰ ਨਾਲ ਸਾਂਝਾ ਨਾ ਕਰੋ।","urgency":"ਤੁਰੰਤ ਕਾਰਵਾਈ ਕਰਨ ਲਈ ਦਬਾਅ ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ।","account":"ਖਾਤਾ ਬੰਦ/ਬਲੌਕ ਕਰਨ ਦੀ ਧਮਕੀ ਜਾਂ KYC ਤਸਦੀਕ ਦੀ ਮੰਗ ਹੈ।","prize":"ਇਨਾਮ ਜਾਂ ਲਾਟਰੀ ਦਾ ਲਾਲਚ ਦਿੱਤਾ ਜਾ ਰਿਹਾ ਹੈ।","link":"ਤੁਹਾਨੂੰ ਕੋਈ ਲਿੰਕ ਖੋਲ੍ਹਣ ਲਈ ਕਿਹਾ ਜਾ ਰਿਹਾ ਹੈ।","payment":"ਪੈਸੇ ਭੇਜਣ ਜਾਂ ਭੁਗਤਾਨ ਕਰਨ ਦੀ ਮੰਗ ਹੈ।","refund":"ਰਿਫੰਡ ਜਾਂ ਕੈਸ਼ਬੈਕ ਦਾ ਲਾਲਚ ਹੋ ਸਕਦਾ ਹੈ।","upi":"UPI ਕਲੈਕਟ/ਭੁਗਤਾਨ ਮਨਜ਼ੂਰੀ ਦਾ ਸੰਕੇਤ ਹੈ। ਪੈਸੇ ਲੈਣ ਲਈ UPI PIN ਕਦੇ ਨਾ ਭਰੋ।","secret":"ਗੁਪਤ OTP, PIN ਜਾਂ ਪਾਸਵਰਡ ਮੰਗਿਆ ਜਾ ਰਿਹਾ ਹੈ।"}}
 def _risk(score:int)->str:
     return "high" if score>=55 else "suspicious" if score>=25 else "low"
 def _normalise_url(raw_url:str):
@@ -50,16 +54,32 @@ def analyze_url(raw_url:str)->dict:
     if not findings: findings.append("No warning signs were found by the local heuristic checks.")
     score=min(score,100); risk=_risk(score)
     return {"kind":"url","risk":risk,"score":score,"title":{"high":"High risk indicators found","suspicious":"Some warning signs found","low":"No warning signs found by local checks"}[risk],"summary":"This is a heuristic assessment. A low score does not prove a website is safe.","findings":findings,"checked_value":value,"reputation":{"provider":"Google Safe Browsing","status":"not_configured","matches":[]}}
-def analyze_message(message:str)->dict:
+def _masked_phone(value:str)->str:
+    digits=re.sub(r"\D","",value)
+    return ("+91 " if digits.startswith("91") and len(digits)==12 else "")+"******"+digits[-4:]
+def analyze_message(message:str,language:str="en")->dict:
     value=message.strip()
     if not value or len(value)>5000: raise ValueError("Enter a message between 1 and 5000 characters.")
-    findings=[]; score=0
-    for pattern,explanation in MESSAGE_PATTERNS:
+    lang=language if language in EXPLANATIONS else "en"
+    findings=[]; score=0; matched=set()
+    for pattern,key in MESSAGE_PATTERNS:
         if re.search(pattern,value,flags=re.IGNORECASE):
-            findings.append(explanation)
-            score+=35 if "UPI collect/payment" in explanation else 22 if len(findings)<=2 else 12
+            matched.add(key); findings.append(EXPLANATIONS[lang][key])
+            score += 35 if key=="upi" else 22 if len(findings)<=2 else 12
+    known_handles={"ybl","ibl","axl","upi","okaxis","oksbi","okhdfcbank","okicici","paytm","apl","sbi","hdfcbank","icici","axisbank","barodampay","kotak"}
+    candidates=sorted(set(re.findall(r"(?i)\b[a-z0-9._-]{2,}@[a-z0-9.-]{2,}\b",value)))
+    upi_ids=[item for item in candidates if item.rsplit("@",1)[1].lower() in known_handles]
+    phone_matches=re.findall(r"(?<!\d)(?:\+91[\s-]?)?[6-9]\d{9}(?!\d)",value)
+    indicators=[]
+    if upi_ids:
+        indicators.append({"type":"possible_upi_id","count":len(upi_ids),"masked":["***@"+item.split("@",1)[1] for item in upi_ids[:5]]})
+        findings.append("A possible UPI ID is present. Its presence alone does not indicate fraud; verify the recipient name in your payment app.")
+    if phone_matches:
+        indicators.append({"type":"indian_mobile_number","count":len(set(phone_matches)),"masked":[_masked_phone(x) for x in sorted(set(phone_matches))[:5]]})
+        findings.append("An Indian mobile-number pattern is present. This app does not identify its owner or verify whether it is reported as fraudulent.")
     urls=re.findall(r"(?:https?://|www\.)\S+",value,flags=re.IGNORECASE)
-    if urls: findings.append("The message contains a link. Check its destination separately before opening it."); score+=15
+    if urls:
+        findings.append("The message contains a link. Check its destination separately before opening it."); score+=15
     score=min(score,100); risk=_risk(score)
     if not findings: findings.append("No common scam phrases were detected. This does not prove the sender or message is genuine.")
-    return {"kind":"message","risk":risk,"score":score,"title":{"high":"High risk indicators found","suspicious":"Some warning signs found","low":"No common scam patterns detected"}[risk],"summary":"Message analysis looks for common pressure tactics. It cannot authenticate the sender.","findings":findings,"checked_value":value[:180]+("…" if len(value)>180 else "")}
+    return {"kind":"message","risk":risk,"score":score,"title":{"high":"High risk indicators found","suspicious":"Some warning signs found","low":"No common scam patterns detected"}[risk],"summary":"Message analysis looks for common pressure tactics. It cannot authenticate a sender or verify an identifier.","findings":findings,"indicators":indicators,"checked_value":value[:180]+("…" if len(value)>180 else "")}
