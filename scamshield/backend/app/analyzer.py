@@ -19,7 +19,6 @@ MESSAGE_PATTERNS=[
 ]
 def _risk(score:int)->str:
     return "high" if score>=55 else "suspicious" if score>=25 else "low"
-
 def _normalise_url(raw_url:str):
     value=raw_url.strip()
     if not value or len(value)>2048: raise ValueError("Enter a URL between 1 and 2048 characters.")
@@ -30,14 +29,12 @@ def _normalise_url(raw_url:str):
     if parts.scheme.lower() not in {"http","https"} or not host: raise ValueError("Only valid http:// or https:// web addresses can be checked.")
     if any(ord(c)<32 or c.isspace() for c in value): raise ValueError("The URL contains spaces or control characters.")
     return value,parts,host,port
-
 def analyze_url(raw_url:str)->dict:
     value,parts,host,port=_normalise_url(raw_url); score=0; findings=[]
     def flag(points:int,message:str):
         nonlocal score
         score+=points; findings.append(message)
-    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        flag(40,"The address contains user-info or an @ symbol, which can disguise the real destination.")
+    if parts.username is not None or parts.password is not None or "@" in parts.netloc: flag(40,"The address contains user-info or an @ symbol, which can disguise the real destination.")
     try:
         ipaddress.ip_address(host); flag(30,"The destination uses a raw IP address instead of a recognisable domain.")
     except ValueError:
@@ -53,14 +50,14 @@ def analyze_url(raw_url:str)->dict:
     if not findings: findings.append("No warning signs were found by the local heuristic checks.")
     score=min(score,100); risk=_risk(score)
     return {"kind":"url","risk":risk,"score":score,"title":{"high":"High risk indicators found","suspicious":"Some warning signs found","low":"No warning signs found by local checks"}[risk],"summary":"This is a heuristic assessment. A low score does not prove a website is safe.","findings":findings,"checked_value":value,"reputation":{"provider":"Google Safe Browsing","status":"not_configured","matches":[]}}
-
 def analyze_message(message:str)->dict:
     value=message.strip()
     if not value or len(value)>5000: raise ValueError("Enter a message between 1 and 5000 characters.")
     findings=[]; score=0
     for pattern,explanation in MESSAGE_PATTERNS:
         if re.search(pattern,value,flags=re.IGNORECASE):
-            findings.append(explanation); score+=22 if len(findings)<=2 else 12
+            findings.append(explanation)
+            score+=35 if "UPI collect/payment" in explanation else 22 if len(findings)<=2 else 12
     urls=re.findall(r"(?:https?://|www\.)\S+",value,flags=re.IGNORECASE)
     if urls: findings.append("The message contains a link. Check its destination separately before opening it."); score+=15
     score=min(score,100); risk=_risk(score)
