@@ -99,8 +99,9 @@ def apply_reputation(result: dict, url: str) -> dict:
         result["findings"].insert(0, "VirusTotal reports " + str(vt["stats"].get("malicious", 0)) +
                                   " security-vendor detection(s) for this URL.")
     elif vt["status"] == "suspicious":
-        result["score"] = max(result["score"], 55)
-        result["risk"] = "high" if result["score"] >= 55 else result["risk"]
+        result["score"] = max(result["score"], 50)
+        if result["risk"] != "high":
+            result["risk"] = "suspicious"
         result["title"] = "VirusTotal reports suspicious detections"
         result["findings"].insert(0, "VirusTotal reports " + str(vt["stats"].get("suspicious", 0)) +
                                   " suspicious vendor detection(s). Treat this URL with caution.")
