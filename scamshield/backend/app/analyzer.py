@@ -66,10 +66,9 @@ def analyze_message(message:str,language:str="en")->dict:
         if re.search(pattern,value,flags=re.IGNORECASE):
             matched.add(key); findings.append(EXPLANATIONS[lang][key])
             score += 35 if key=="upi" else 22 if len(findings)<=2 else 12
-    upi_handles=r"(?i)\b[a-z0-9._-]{2,}@(ybl|ibl|axl|upi|okaxis|oksbi|okhdfcbank|okicici|paytm|apl|sbi|hdfcbank|icici|axisbank|barodampay|kotak)\b"
-    upi_ids=sorted(set(re.findall(upi_handles,value)))
-    # Re-run with a capturing-free expression so the complete VPA is retained.
-    upi_ids=sorted(set(re.findall(r"(?i)\b[a-z0-9._-]{2,}@(ybl|ibl|axl|upi|okaxis|oksbi|okhdfcbank|okicici|paytm|apl|sbi|hdfcbank|icici|axisbank|barodampay|kotak)\b",value)))
+    upi_ids=sorted(set(re.findall(r"(?i)\b[a-z0-9._-]{2,}@[a-z0-9.-]{2,}\b",value)))
+    known_handles={"ybl","ibl","axl","upi","okaxis","oksbi","okhdfcbank","okicici","paytm","apl","sbi","hdfcbank","icici","axisbank","barodampay","kotak"}
+    upi_ids=[item for item in upi_ids if item.rsplit("@",1)[1].lower() in known_handles]
     phone_matches=re.findall(r"(?<!\d)(?:\+91[\s-]?)?[6-9]\d{9}(?!\d)",value)
     indicators=[]
     if upi_ids:
