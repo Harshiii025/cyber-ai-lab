@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="Check suspicious QR codes, links and messages with SCAMSHIELD.">
+  <title>SCAMSHIELD — Stay one step ahead</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="SCAMSHIELD home">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 27 7v8c0 7-4.7 11.5-11 14C9.7 26.5 5 22 5 15V7l11-4Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m11.5 16 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span>SCAM<span class="brand-light">SHIELD</span><small>YOUR DIGITAL SAFETY CHECK</small></span>
+      </a>
+      <nav class="top-actions">
+        <span class="status-dot"></span><span class="status-label" data-i18n="protection">Protection tools</span>
+        <label class="language-picker"><span class="sr-only">Language</span><select id="languageSelect" aria-label="Choose language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="pa">ਪੰਜਾਬੀ</option></select></label>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="eyebrow">THINK BEFORE YOU CLICK</span></div>
+          <h1 data-i18n="headline">A smarter way to<br><span>stay scam-aware.</span></h1>
+          <p data-i18n="subhead">Check suspicious links, QR codes and messages before you trust them. Simple checks. Clear explanations. Better decisions.</p>
+          <div class="trust-note"><span class="shield-mini">✓</span><span data-i18n="privacy">Your checks are not saved by this demo.</span></div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="hero-shield"><svg viewBox="0 0 180 200"><path d="M90 10 157 34v49c0 47-28 81-67 103C51 164 23 130 23 83V34L90 10Z" fill="#fff" stroke="#dce5ff" stroke-width="3"/><path d="M90 29 141 47v37c0 36-20 64-51 83-31-19-51-47-51-83V47l51-18Z" fill="#edf3ff"/><path d="m66 91 17 17 34-39" fill="none" stroke="#4169ed" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <span class="float-chip chip-one">LINK CHECK <b>✓</b></span><span class="float-chip chip-two">QR SCAN <b>✓</b></span><span class="float-chip chip-three">MESSAGE CHECK <b>✓</b></span>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="section-heading"><div><span class="section-kicker" data-i18n="workspaceKicker">YOUR SAFETY WORKSPACE</span><h2 data-i18n="workspaceTitle">What would you like to check?</h2></div><span class="secure-pill"><span></span><span data-i18n="localChecks">Quick checks</span></span></div>
+        <div class="tool-grid">
+          <article class="tool-card active" data-tool-card="url"><div class="tool-icon blue"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h3 data-i18n="urlTitle">Suspicious link</h3><p data-i18n="urlDesc">Inspect a website address</p></div><span class="tool-arrow">↗</span></article>
+          <article class="tool-card" data-tool-card="qr"><div class="tool-icon violet"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2zM14 19h3v2h-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></div><div><h3 data-i18n="qrTitle">QR code</h3><p data-i18n="qrDesc">Reveal where a QR code leads</p></div><span class="tool-arrow">↗</span></article>
+          <article class="tool-card" data-tool-card="message"><div class="tool-icon amber"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5a2.5 2.5 0 0 1-1-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8h8M8 11.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h3 data-i18n="messageTitle">Scam message</h3><p data-i18n="messageDesc">Review texts and payment requests</p></div><span class="tool-arrow">↗</span></article>
+        </div>
+
+        <div class="checker-panel">
+          <div class="checker-head"><div><span class="panel-kicker" data-i18n="activeChecker">ACTIVE CHECKER</span><h3 id="checkerTitle" data-i18n="urlTitle">Suspicious link</h3></div><span class="live-label"><i></i><span data-i18n="ready">READY</span></span></div>
+          <form id="urlForm" class="check-form">
+            <label for="urlInput" data-i18n="urlLabel">Paste the link you want to inspect</label>
+            <div class="input-row"><span class="input-prefix">↗</span><input id="urlInput" type="text" inputmode="url" autocomplete="off" placeholder="https://example.com/offer" maxlength="2048"><button class="primary-btn" type="submit"><span data-i18n="analyse">Analyse link</span><b>→</b></button></div>
+            <p class="input-hint" data-i18n="urlHint">We inspect the address text only. We never open the link.</p>
+          </form>
+          <form id="qrForm" class="check-form hidden">
+            <label for="qrInput" data-i18n="qrLabel">Upload an image containing a QR code</label>
+            <div class="upload-zone" id="dropZone"><input id="qrInput" type="file" accept="image/*"><div class="upload-icon">▦</div><strong data-i18n="uploadTitle">Drop your QR image here</strong><span data-i18n="uploadSub">or browse files · PNG, JPG, WEBP</span></div>
+            <p class="input-hint" data-i18n="qrHint">QR decoding happens in your browser. The decoded destination is checked before you open it.</p>
+            <div id="decodedUrl" class="decoded-url hidden"></div>
+          </form>
+          <form id="messageForm" class="check-form hidden">
+            <label for="messageInput" data-i18n="messageLabel">Paste the suspicious message</label>
+            <textarea id="messageInput" rows="4" maxlength="5000" placeholder="Your bank account will be blocked. Verify your KYC immediately..."></textarea>
+            <div class="textarea-footer"><span data-i18n="messageHint">Remove personal details before submitting.</span><button class="primary-btn" type="submit"><span data-i18n="analyseMessage">Analyse message</span><b>→</b></button></div>
+          </form>
+          <div id="errorBox" class="error-box hidden" role="alert"></div>
+          <section id="resultPanel" class="result-panel hidden" aria-live="polite">
+            <div class="result-top"><div class="result-symbol" id="resultSymbol">!</div><div class="result-copy"><span class="panel-kicker" data-i18n="analysisResult">ANALYSIS RESULT</span><h3 id="resultTitle">Warning signs found</h3><p id="resultSummary"></p></div><span id="riskBadge" class="risk-badge">SUSPICIOUS</span></div>
+            <div class="score-track"><div id="scoreBar"></div></div>
+            <div class="findings-title" data-i18n="whyFlagged">What we noticed</div><ul id="findingsList"></ul>
+            <div class="result-foot"><span data-i18n="resultDisclaimer">A basic check is not a guarantee. When in doubt, verify through the organisation's official app or website.</span><button id="resetBtn" class="text-btn" type="button" data-i18n="checkAnother">Check another →</button></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="bottom-note"><div class="note-icon">i</div><div><strong data-i18n="safetyTitle">A quick reminder</strong><p data-i18n="safetyText">Never share your OTP, UPI PIN, password or card details. You do not need to enter a UPI PIN to receive money.</p></div></section>
+    </main>
+    <footer><a class="footer-brand" href="/">SCAMSHIELD</a><span data-i18n="footerText">Built to make digital safety easier for everyone.</span><span>© 2026 SCAMSHIELD · MVP 0.1</span></footer>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
