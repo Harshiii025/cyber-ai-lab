@@ -49,19 +49,20 @@
   };
   let lastCapture = "";
   const capture = () => {
-    if (panel.classList.contains("hidden")) return;
+    if (panel.classList.contains("hidden")) { lastCapture = ""; return; }
     const title = safe(document.getElementById("resultTitle")?.textContent);
     const riskText = document.getElementById("riskBadge")?.textContent.toLowerCase() || "";
     const risk = ["high", "low"].includes(riskText) ? riskText : "suspicious";
     if (!title) return;
-    const signature = title + "|" + risk;
+    const tool = safe(document.getElementById("checkerTitle")?.textContent || "Security check");
+    const signature = tool + "|" + title + "|" + risk;
     if (signature === lastCapture) return;
     lastCapture = signature;
     const items = read();
     items.unshift({
       title,
       risk,
-      tool: safe(document.getElementById("checkerTitle")?.textContent || "Security check"),
+      tool,
       time: Date.now()
     });
     write(items);
