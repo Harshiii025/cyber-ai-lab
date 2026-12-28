@@ -192,3 +192,13 @@ def test_ai_review_handles_malformed_provider_payload(monkeypatch):
     }))
     with pytest.raises(ai_analyzer.AIAnalysisError, match="invalid response structure"):
         ai_analyzer.analyze_with_ai("message", "Please review this.")
+
+
+def test_ai_review_rate_limit_is_enforced(monkeypatch):
+    monkeypatch.setenv("AI_RATE_LIMIT_PER_MINUTE", "1")
+    main._ai_request_times.clear()
+    main._enforce_ai_rate_limit("unit-test-client")
+    with pytest.raises(Exception) as exc:
+        main._enforce_ai_rate_limit("unit-test-client")
+    assert getattr(exc.value, "status_code", None) == 429
+    main._ai_request_times.clear()
