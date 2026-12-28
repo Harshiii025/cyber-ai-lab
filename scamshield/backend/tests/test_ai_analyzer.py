@@ -153,3 +153,32 @@ def test_ai_endpoint_rejects_oversized_content():
         "kind": "message", "content": "x" * 12001
     })
     assert response.status_code == 422
+
+
+def test_ai_review_filters_evidence_not_present_in_submission(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    assessment = _assessment()
+    assessment["indicators"][0]["evidence"] = "Your password will expire tomorrow"
+    monkeypatch.setattr(ai_analyzer.httpx, "post", lambda *args, **kwargs: FakeResponse({
+        "status": "completed",
+        "output": [{"type": "message", "content": [
+            {"type": "output_text", "text": json.dumps(assessment)}
+        ]}]
+    }))
+    result = ai_analyzer.analyze_with_ai("message", "A normal meeting is planned for tomorrow.")
+    assert result["verdict"] == "suspicious"
+    assert result["indicators"] == []
+
+
+def test_ai_verdict_without_verified_evidence_cannot_raise_risk(monkeypatch):
+    monkeypatch.setattr(main, "ai_is_configured", lambda: True)
+    mocked = { "provider": "OpenAI", "model": "test-model", **_assessment("high") }
+    mocked["indicators"] = []
+    monkeypatch.setattr(main, "analyze_with_ai", lambda *args, **kwargs: mocked)
+    response = client.post("/api/analyze/ai", json={
+        "kind": "message", "content": "A normal meeting is planned for tomorrow."
+    })
+    assert response.status_code == 200
+    assert response.json()["risk"] == "low"
+    assert response.json()["details"]["ai_verdict"] == "high"
+    assert response.json()["details"]["effective_ai_verdict"] == "low"
