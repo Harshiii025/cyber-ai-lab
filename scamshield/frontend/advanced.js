@@ -5,7 +5,8 @@
     email: "Email check",
     image: "Image text check",
     file: "File check",
-    identifier: "UPI / phone format"
+    identifier: "UPI / phone format",
+    ai: "AI threat analyst"
   };
   let activeExtra = "";
 
@@ -49,6 +50,10 @@
       if (data.details.masked_value) parts.push("Identifier: " + data.details.masked_value);
       if (data.details.sender_domain) parts.push("Sender domain: " + data.details.sender_domain);
       if (data.details.reply_to_domain) parts.push("Reply-To domain: " + data.details.reply_to_domain);
+    }
+    if (data.details && data.details.provider) {
+      parts.push("AI review: " + data.details.provider + " · " + data.details.model +
+        " · " + data.details.confidence + "% confidence · AI verdict: " + data.details.ai_verdict);
     }
     if (data.reputation) parts.push("Reputation lookup: " + data.reputation.status);
     if (data.virustotal) parts.push("VirusTotal URL lookup: " + data.virustotal.status);
