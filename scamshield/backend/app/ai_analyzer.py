@@ -82,16 +82,26 @@ def get_ai_model() -> str:
 
 
 def _extract_output_text(response_data: dict[str, Any]) -> str:
+    if not isinstance(response_data, dict):
+        raise AIAnalysisError("The AI provider returned an invalid response.")
     if response_data.get("status") != "completed":
         detail = response_data.get("incomplete_details") or {}
         reason = detail.get("reason", "the provider did not complete the review")
         raise AIAnalysisError("AI review did not complete (" + str(reason) + "). Please try again.")
 
+    output = response_data.get("output")
+    if not isinstance(output, list):
+        raise AIAnalysisError("The AI provider returned an invalid response structure.")
     text_parts: list[str] = []
-    for item in response_data.get("output", []):
-        if item.get("type") != "message":
+    for item in output:
+        if not isinstance(item, dict) or item.get("type") != "message":
             continue
-        for part in item.get("content", []):
+        content = item.get("content", [])
+        if not isinstance(content, list):
+            continue
+        for part in content:
+            if not isinstance(part, dict):
+                continue
             if part.get("type") == "refusal":
                 raise AIAnalysisError("The AI provider declined to review this content.")
             if part.get("type") == "output_text" and isinstance(part.get("text"), str):
