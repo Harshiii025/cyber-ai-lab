@@ -5,7 +5,7 @@ const copy = {
   en: {
     protection:"Protection tools", eyebrow:"THINK BEFORE YOU CLICK", headline:'A smarter way to<br><span>stay scam-aware.</span>',
     subhead:"Check suspicious links, QR codes and messages before you trust them. Simple checks. Clear explanations. Better decisions.",
-    privacy:"Your checks are not saved by this demo.", workspaceKicker:"YOUR SAFETY WORKSPACE", workspaceTitle:"What would you like to check?",
+    privacy:"Only basic scan metadata is saved in this browser. AI review is optional.", workspaceKicker:"YOUR SAFETY WORKSPACE", workspaceTitle:"What would you like to check?",
     localChecks:"Quick checks", urlTitle:"Suspicious link", urlDesc:"Inspect a website address", qrTitle:"QR code", qrDesc:"Reveal where a QR code leads",
     messageTitle:"Scam message", messageDesc:"Review texts and payment requests", activeChecker:"ACTIVE CHECKER", ready:"READY",
     urlLabel:"Paste the link you want to inspect", analyse:"Analyse link", urlHint:"We inspect the address text only. We never open the link.",
@@ -23,7 +23,7 @@ const copy = {
   hi: {
     protection:"सुरक्षा टूल", eyebrow:"क्लिक करने से पहले सोचें", headline:'डिजिटल दुनिया में<br><span>सतर्क रहें।</span>',
     subhead:"संदिग्ध लिंक, QR कोड और संदेश पर भरोसा करने से पहले जांचें। आसान जांच, साफ जानकारी और बेहतर फैसले।",
-    privacy:"इस डेमो में आपकी जांच सेव नहीं होती।", workspaceKicker:"आपका सुरक्षा कार्यक्षेत्र", workspaceTitle:"आप क्या जांचना चाहते हैं?",
+    privacy:"इस ब्राउज़र में केवल जांच का सामान्य रिकॉर्ड सेव होता है। AI जांच वैकल्पिक है।", workspaceKicker:"आपका सुरक्षा कार्यक्षेत्र", workspaceTitle:"आप क्या जांचना चाहते हैं?",
     localChecks:"त्वरित जांच", urlTitle:"संदिग्ध लिंक", urlDesc:"वेबसाइट का पता जांचें", qrTitle:"QR कोड", qrDesc:"QR कोड का गंतव्य देखें",
     messageTitle:"संदिग्ध संदेश", messageDesc:"मैसेज और पेमेंट अनुरोध जांचें", activeChecker:"सक्रिय जांच", ready:"तैयार",
     urlLabel:"जांचने के लिए लिंक पेस्ट करें", analyse:"लिंक जांचें", urlHint:"हम केवल लिंक का टेक्स्ट जांचते हैं। लिंक खोलते नहीं हैं।",
@@ -41,7 +41,7 @@ const copy = {
   pa: {
     protection:"ਸੁਰੱਖਿਆ ਟੂਲ", eyebrow:"ਕਲਿੱਕ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਸੋਚੋ", headline:'ਡਿਜ਼ਿਟਲ ਦੁਨੀਆ ਵਿੱਚ<br><span>ਸਾਵਧਾਨ ਰਹੋ।</span>',
     subhead:"ਸ਼ੱਕੀ ਲਿੰਕ, QR ਕੋਡ ਅਤੇ ਸੁਨੇਹਿਆਂ 'ਤੇ ਭਰੋਸਾ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਜਾਂਚ ਕਰੋ। ਸੌਖੀ ਜਾਂਚ, ਸਾਫ਼ ਜਾਣਕਾਰੀ, ਵਧੀਆ ਫ਼ੈਸਲੇ।",
-    privacy:"ਇਸ ਡੈਮੋ ਵਿੱਚ ਤੁਹਾਡੀਆਂ ਜਾਂਚਾਂ ਸੰਭਾਲੀਆਂ ਨਹੀਂ ਜਾਂਦੀਆਂ।", workspaceKicker:"ਤੁਹਾਡਾ ਸੁਰੱਖਿਆ ਖੇਤਰ", workspaceTitle:"ਤੁਸੀਂ ਕੀ ਜਾਂਚਣਾ ਚਾਹੁੰਦੇ ਹੋ?",
+    privacy:"ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਸਿਰਫ਼ ਜਾਂਚ ਦਾ ਆਮ ਰਿਕਾਰਡ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ। AI ਜਾਂਚ ਵਿਕਲਪਿਕ ਹੈ।", workspaceKicker:"ਤੁਹਾਡਾ ਸੁਰੱਖਿਆ ਖੇਤਰ", workspaceTitle:"ਤੁਸੀਂ ਕੀ ਜਾਂਚਣਾ ਚਾਹੁੰਦੇ ਹੋ?",
     localChecks:"ਤੁਰੰਤ ਜਾਂਚ", urlTitle:"ਸ਼ੱਕੀ ਲਿੰਕ", urlDesc:"ਵੈੱਬਸਾਈਟ ਦਾ ਪਤਾ ਜਾਂਚੋ", qrTitle:"QR ਕੋਡ", qrDesc:"QR ਕੋਡ ਕਿੱਥੇ ਲੈ ਜਾਂਦਾ ਹੈ ਵੇਖੋ",
     messageTitle:"ਸ਼ੱਕੀ ਸੁਨੇਹਾ", messageDesc:"ਟੈਕਸਟ ਅਤੇ ਭੁਗਤਾਨ ਬੇਨਤੀਆਂ ਜਾਂਚੋ", activeChecker:"ਮੌਜੂਦਾ ਜਾਂਚ", ready:"ਤਿਆਰ",
     urlLabel:"ਜਾਂਚਣ ਲਈ ਲਿੰਕ ਪੇਸਟ ਕਰੋ", analyse:"ਲਿੰਕ ਜਾਂਚੋ", urlHint:"ਅਸੀਂ ਸਿਰਫ਼ ਪਤੇ ਦਾ ਟੈਕਸਟ ਜਾਂਚਦੇ ਹਾਂ। ਲਿੰਕ ਨਹੀਂ ਖੋਲ੍ਹਦੇ।",
