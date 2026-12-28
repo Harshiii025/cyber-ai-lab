@@ -50,7 +50,7 @@
       window.renderResult(data);
       const meta = $("reportMeta");
       meta.textContent = "AI review: " + data.details.provider + " · " + data.details.model +
-        " · " + data.details.confidence + "% model confidence · Combined risk: " +
+        " · self-assessed confidence " + data.details.confidence + "/100 · Combined risk: " +
         data.risk.toUpperCase() + ". The AI verdict cannot lower a local high-risk result.";
       meta.classList.remove("hidden");
       status.textContent = "AI review complete. Read the evidence and recommended actions below.";
