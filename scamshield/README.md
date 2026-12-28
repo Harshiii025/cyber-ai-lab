@@ -15,6 +15,7 @@ SCAMSHIELD is a privacy-conscious web application that checks common scam indica
 | Image text scanner | Uses browser-side Tesseract.js OCR, then analyses extracted text as a message | OCR requires an internet connection to load the library/language data; review OCR output |
 | File scanner | Calculates SHA-256, identifies basic file signatures, checks ZIP/APK-like archive structure and optionally looks up the hash in VirusTotal | Does not execute files, unpack content to disk, or upload file bytes to VirusTotal |
 | Identifier checker | Recognises Indian mobile-number and UPI-like formats, masking the value in the response | Does not identify owners or query a fraud-report database |
+| AI threat analyst | User-initiated OpenAI review of URLs, messages and pasted emails, returning structured evidence and recommended actions | Requires an OpenAI API key; advisory only; never opens links or authenticates senders |
 
 ## Technology
 
@@ -24,6 +25,7 @@ SCAMSHIELD is a privacy-conscious web application that checks common scam indica
 - Image OCR: Tesseract.js (browser-side).
 - Validation: Pydantic.
 - Threat intelligence: Google Safe Browsing and VirusTotal, optional.
+- AI review: OpenAI Responses API with strict structured outputs, optional and user-initiated.
 - File analysis: Python standard library (hashlib, zipfile).
 - Tests: pytest and FastAPI TestClient.
 
@@ -78,6 +80,30 @@ Provider behaviour:
 - A provider may retain query metadata under its own terms. Do not submit confidential or private URLs.
 - Rate limits, unavailable providers and missing reports are shown as such; none are treated as proof of safety.
 
+## Optional AI review
+
+AI review is disabled until a server-side API key is configured. Create an API key in the [OpenAI platform](https://platform.openai.com/api-keys), then set these environment variables in the server terminal. The key must never be placed in frontend JavaScript or committed to Git.
+
+Windows PowerShell:
+
+    $env:OPENAI_API_KEY="your-openai-api-key"
+    $env:OPENAI_MODEL="gpt-6.3-astra"
+    $env:AI_RATE_LIMIT_PER_MINUTE="5"
+    uvicorn backend.app.main:app --reload
+
+macOS / Linux:
+
+    export OPENAI_API_KEY="your-openai-api-key"
+    export OPENAI_MODEL="gpt-6.3-astra"
+    export AI_RATE_LIMIT_PER_MINUTE="5"
+    uvicorn backend.app.main:app --reload
+
+The AI threat analyst appears in the app when the server key is detected. The user must paste the content, tick the consent checkbox and press Review with AI. The endpoint accepts URLs, messages and pasted email text, and uses the Responses API with strict JSON Schema output. store=false is sent for each request. The local rules baseline is included as context, and the combined risk can never be lower than the local baseline. A simple per-process limit defaults to five AI reviews per minute per client IP; public deployments should add authentication and a shared, production-grade rate limiter.
+
+AI requests may incur API charges. A ChatGPT plan does not itself provide an OpenAI API key. The AI review is a second opinion, not proof of fraud or safety. It does not open links, inspect original email headers, verify bank accounts, or execute tools.
+
+Data note: store=false disables normal Responses API application-state storage for that request, but it does not by itself disable abuse-monitoring logs. OpenAI documents that standard API abuse-monitoring logs may contain request/response content and are generally retained for up to 30 days; organisation-level retention controls may differ. Do not send OTPs, passwords, UPI PINs, account numbers, confidential business information or other sensitive content. See [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) and [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses).
+
 ## Test
 
 From the scamshield directory:
@@ -92,6 +118,8 @@ From the scamshield directory:
 - POST /api/analyze/email — JSON: sender, reply_to, subject, body, authentication_results, language
 - POST /api/analyze/identifier — JSON: {"identifier":"9876543210"}
 - POST /api/analyze/file — multipart form field: file (10 MB maximum)
+- GET /api/ai/status — reports whether optional AI review is configured (does not expose the key)
+- POST /api/analyze/ai — JSON: kind, content, language (requires the server API key)
 
 Image OCR runs in the browser, then submits extracted text to the message endpoint. QR decoding also runs in the browser.
 
@@ -101,12 +129,12 @@ Image OCR runs in the browser, then submits extracted text to the message endpoi
 - **Suspicious:** one or more warning indicators need manual verification.
 - **Low:** this check did not find strong warning indicators; it does not mean safe.
 
-The current detection engine is explainable, rule-based analysis plus optional threat-intelligence lookups. It is **not a trained machine-learning model**, and it is not a replacement for antivirus, email authentication, browser protection or professional incident response. Risk scores are heuristic prioritisation aids, not calibrated probabilities.
+The local scanners use explainable rules plus optional threat-intelligence lookups. The separate AI review uses a hosted language model for a second opinion; SCAMSHIELD does **not** currently contain a locally trained machine-learning model. The AI output can be mistaken and is not a replacement for antivirus, email authentication, browser protection or professional incident response. Risk scores are heuristic prioritisation aids, not calibrated probabilities.
 
 ## Privacy and safe use
 
 - Do not submit OTPs, passwords, payment PINs, bank details or other secrets.
-- Message and email content is analysed in memory and is not stored by this MVP.
+- Standard message and email scans are analysed in memory and are not stored by this MVP. The optional AI feature sends only the text submitted in its form to the configured OpenAI API after explicit user action and consent.
 - QR decoding and image OCR occur in the browser; OCR text is sent to the local SCAMSHIELD API only when you press analyse.
 - File bytes are processed by the local API and are not uploaded to VirusTotal. Only the SHA-256 hash is sent for optional reputation lookup.
 - Uploaded files are never executed. Archive entries are inspected without extracting them.
