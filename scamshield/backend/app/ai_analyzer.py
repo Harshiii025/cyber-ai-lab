@@ -101,7 +101,7 @@ def _extract_output_text(response_data: dict[str, Any]) -> str:
     return "\n".join(text_parts)
 
 
-def _validate_assessment(value: Any) -> dict[str, Any]:
+def _validate_assessment(value: Any, submitted_content: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise AIAnalysisError("The AI provider returned an invalid assessment.")
     verdict = value.get("verdict")
@@ -120,6 +120,7 @@ def _validate_assessment(value: Any) -> dict[str, Any]:
         raise AIAnalysisError("The AI provider returned invalid categories.")
     if not isinstance(indicators, list) or not isinstance(actions, list):
         raise AIAnalysisError("The AI provider returned invalid findings.")
+    normalised_content = " ".join(submitted_content.split()).casefold()
     cleaned_indicators = []
     for item in indicators[:8]:
         if not isinstance(item, dict):
@@ -128,10 +129,15 @@ def _validate_assessment(value: Any) -> dict[str, Any]:
             continue
         if not all(isinstance(item.get(key), str) for key in ("category", "evidence", "explanation")):
             continue
+        evidence = " ".join(item["evidence"].split())
+        # Never present a model-generated quote as evidence unless it appears in
+        # the user's submitted text (case/whitespace-insensitive comparison).
+        if len(evidence) < 3 or evidence.casefold() not in normalised_content:
+            continue
         cleaned_indicators.append({
             "category": item["category"][:60],
             "severity": item["severity"],
-            "evidence": item["evidence"][:180],
+            "evidence": evidence[:180],
             "explanation": item["explanation"][:500],
         })
     cleaned_actions = [item.strip()[:300] for item in actions[:6]
@@ -208,7 +214,7 @@ def analyze_with_ai(kind: str, content: str, language: str = "en",
     try:
         data = response.json()
         text = _extract_output_text(data)
-        assessment = _validate_assessment(json.loads(text))
+        assessment = _validate_assessment(json.loads(text), value)
     except (ValueError, TypeError, KeyError) as exc:
         if isinstance(exc, AIAnalysisError):
             raise
