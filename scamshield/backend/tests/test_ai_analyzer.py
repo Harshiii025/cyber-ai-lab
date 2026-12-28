@@ -182,3 +182,13 @@ def test_ai_verdict_without_verified_evidence_cannot_raise_risk(monkeypatch):
     assert response.json()["risk"] == "low"
     assert response.json()["details"]["ai_verdict"] == "high"
     assert response.json()["details"]["effective_ai_verdict"] == "low"
+
+
+def test_ai_review_handles_malformed_provider_payload(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_analyzer.httpx, "post", lambda *args, **kwargs: FakeResponse({
+        "status": "completed",
+        "output": "not-an-output-list"
+    }))
+    with pytest.raises(ai_analyzer.AIAnalysisError, match="invalid response structure"):
+        ai_analyzer.analyze_with_ai("message", "Please review this.")
