@@ -111,6 +111,15 @@
         </div>
       </section>
 
+      <section class="history-panel" aria-labelledby="historyTitle">
+        <div class="history-heading">
+          <div><span class="section-kicker">YOUR RECENT ACTIVITY</span><h2 id="historyTitle">Scan history</h2><p>Review your latest checks on this device.</p></div>
+          <button id="clearHistoryBtn" class="text-btn" type="button">Clear history</button>
+        </div>
+        <div id="historyList" class="history-list"><div class="history-empty">No scans yet. Your completed checks will appear here.</div></div>
+        <p class="history-privacy">Stored only in this browser. Submitted links, messages and file contents are never saved in history.</p>
+      </section>
+
       <section class="bottom-note"><div class="note-icon">i</div><div><strong data-i18n="safetyTitle">A quick reminder</strong><p data-i18n="safetyText">Never share your OTP, UPI PIN, password or card details. You do not need to enter a UPI PIN to receive money.</p></div></section>
     </main>
     <footer><a class="footer-brand" href="/">SCAMSHIELD</a><span data-i18n="footerText">Built to make digital safety easier for everyone.</span><span>© 2026 SCAMSHIELD · MVP 0.1</span></footer>
@@ -119,5 +128,6 @@
   <script src="/assets/app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="/assets/advanced.js"></script>
+  <script src="/assets/history.js"></script>
 </body>
 </html>
