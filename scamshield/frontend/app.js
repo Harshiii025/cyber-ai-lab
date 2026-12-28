@@ -156,6 +156,23 @@ $("qrInput").addEventListener("change", async event => {
     if (/^(https?:\/\/|www\.)/i.test(raw) || /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(raw)) {
       $("urlInput").value = raw;
       await analyse("/api/analyze/url", { url: raw });
+    } else if (/^upi:\/\/pay\?/i.test(raw)) {
+      let recipient = "";
+      let amount = "";
+      try {
+        const params = new URL(raw).searchParams;
+        recipient = params.get("pa") || "";
+        amount = params.get("am") || "";
+      } catch (_) {}
+      renderResult({
+        risk: "suspicious", score: 25, title: "UPI payment QR detected — verify before paying",
+        summary: "This QR contains a payment instruction. It is not proof of fraud.",
+        findings: [
+          recipient ? "Possible payee identifier: " + recipient : "A UPI payment destination is embedded.",
+          amount ? "Requested amount: " + amount : "No fixed amount was detected.",
+          "Confirm the recipient name and amount inside your trusted payment app. Never enter your UPI PIN to receive money."
+        ], kind: "qr"
+      });
     } else {
       renderResult({
         risk: "suspicious", score: 25, title: t("qrNotUrl"),

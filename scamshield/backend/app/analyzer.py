@@ -83,3 +83,116 @@ def analyze_message(message:str,language:str="en")->dict:
     score=min(score,100); risk=_risk(score)
     if not findings: findings.append("No common scam phrases were detected. This does not prove the sender or message is genuine.")
     return {"kind":"message","risk":risk,"score":score,"title":{"high":"High risk indicators found","suspicious":"Some warning signs found","low":"No common scam patterns detected"}[risk],"summary":"Message analysis looks for common pressure tactics. It cannot authenticate a sender or verify an identifier.","findings":findings,"indicators":indicators,"checked_value":value[:180]+("…" if len(value)>180 else "")}
+
+
+def analyze_identifier(identifier: str) -> dict:
+    """Check identifier shape only; no owner or fraud-report lookup is performed."""
+    value = identifier.strip()
+    if not value or len(value) > 128:
+        raise ValueError("Enter a phone number or UPI ID.")
+
+    phone = re.sub(r"[\s()-]", "", value)
+    if phone.startswith("+91"):
+        phone = phone[3:]
+    elif phone.startswith("91") and len(phone) == 12:
+        phone = phone[2:]
+
+    if re.fullmatch(r"[6-9]\d{9}", phone):
+        masked = "******" + phone[-4:]
+        return {
+            "kind": "identifier", "risk": "low", "score": 0,
+            "title": "Indian mobile number format recognised",
+            "summary": "Only the number format was checked. Its owner and fraud-report status were not verified.",
+            "findings": ["This looks like a valid Indian mobile-number format.",
+                         "SCAMSHIELD did not contact the number or query a fraud-report database."],
+            "details": {"type": "phone", "masked_value": masked, "reputation_checked": False},
+        }
+
+    match = re.fullmatch(r"([A-Za-z0-9._-]{2,})@([A-Za-z0-9.-]{2,})", value)
+    if match:
+        handle = match.group(2).lower()
+        return {
+            "kind": "identifier", "risk": "low", "score": 0,
+            "title": "UPI ID format recognised",
+            "summary": "A UPI-like format is not proof that the recipient is genuine or fraudulent.",
+            "findings": ["This looks like a UPI ID.",
+                         "Verify the recipient name inside your trusted payment app before approving a payment.",
+                         "No bank or fraud-report database was queried."],
+            "details": {"type": "upi", "masked_value": "***@" + handle, "reputation_checked": False},
+        }
+
+    raise ValueError("Enter a 10-digit Indian mobile number or a UPI ID such as name@bank.")
+
+
+def analyze_email(sender: str, reply_to: str, subject: str, body: str,
+                  authentication_results: str = "", language: str = "en") -> dict:
+    """Inspect supplied email fields and body for phishing indicators."""
+    from email.utils import parseaddr
+
+    fields = [sender.strip(), reply_to.strip(), subject.strip(), body.strip(), authentication_results.strip()]
+    if not any(fields):
+        raise ValueError("Enter at least an email sender, subject or message body.")
+    if len(body) > 10000 or len(subject) > 500 or len(sender) > 320 or len(reply_to) > 320:
+        raise ValueError("Email content exceeds the supported size.")
+
+    score = 0
+    findings: list[str] = []
+    sender_name, sender_address = parseaddr(sender)
+    _, reply_address = parseaddr(reply_to)
+    sender_domain = sender_address.rsplit("@", 1)[-1].lower() if "@" in sender_address else ""
+    reply_domain = reply_address.rsplit("@", 1)[-1].lower() if "@" in reply_address else ""
+
+    if sender and (not sender_address or "@" not in sender_address):
+        score += 15
+        findings.append("The supplied sender field does not contain a clearly parseable email address.")
+    if reply_address and sender_domain and reply_domain and sender_domain != reply_domain:
+        score += 25
+        findings.append("The Reply-To domain differs from the sender domain. Verify the sender independently.")
+
+    brand_domains = {
+        "sbi": ("sbi.co.in", "onlinesbi.sbi"),
+        "hdfc": ("hdfcbank.com",), "icici": ("icicibank.com",),
+        "axis": ("axisbank.com",), "paytm": ("paytm.com",),
+        "phonepe": ("phonepe.com",), "amazon": ("amazon.in", "amazon.com"),
+        "microsoft": ("microsoft.com",), "google": ("google.com",), "apple": ("apple.com",),
+    }
+    display = sender_name.lower()
+    for brand, domains in brand_domains.items():
+        if brand in display and sender_domain and not any(
+            sender_domain == domain or sender_domain.endswith("." + domain) for domain in domains
+        ):
+            score += 25
+            findings.append("The sender display name mentions " + brand.upper() +
+                            " but the sender domain does not match a known official domain.")
+            break
+
+    auth = authentication_results.lower()
+    for mechanism in ("spf", "dkim", "dmarc"):
+        if re.search(r"\b" + mechanism + r"\s*=\s*fail\b", auth):
+            score += 25
+            findings.append("The supplied authentication results report " + mechanism.upper() + " failure.")
+    if re.search(r"\b(spf|dkim|dmarc)\s*=\s*(none|neutral|softfail)\b", auth):
+        score += 8
+        findings.append("The supplied email authentication results are incomplete or inconclusive.")
+
+    body_result = analyze_message((subject + "\n" + body).strip(), language)
+    if body_result["risk"] != "low":
+        findings.extend("Message content: " + item for item in body_result["findings"])
+        score += min(45, body_result["score"] // 2)
+
+    score = min(100, score)
+    risk = _risk(score)
+    if not findings:
+        findings.append("No common email warning signals were found in the fields supplied.")
+        findings.append("SCAMSHIELD did not verify the sender with the mail provider or inspect original email headers.")
+    return {
+        "kind": "email", "risk": risk, "score": score,
+        "title": {"high": "High-risk email indicators found",
+                  "suspicious": "Email needs manual verification",
+                  "low": "No common email warning signals found"}[risk],
+        "summary": "This analysis uses the email fields supplied by you. It cannot authenticate the sender or prove that an email is genuine.",
+        "findings": findings,
+        "details": {"sender_domain": sender_domain or "not provided",
+                    "reply_to_domain": reply_domain or "not provided",
+                    "authentication_results_provided": bool(auth)},
+    }

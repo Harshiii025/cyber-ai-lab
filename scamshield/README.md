@@ -2,48 +2,112 @@
 
 **Detect the scam before it detects you.**
 
-SCAMSHIELD helps inspect suspicious QR codes, URLs and messages before interacting with them.
+SCAMSHIELD is a privacy-conscious web application that checks common scam indicators across links, QR codes, messages, emails, identifiers and uploaded files. It returns explainable findings rather than a simple unexplained verdict.
 
-## Features
-- Browser-side QR decoding and destination inspection.
-- Explainable URL heuristics and optional Google Safe Browsing and VirusTotal reputation lookups.
-- VirusTotal checks only for an existing URL analysis; SCAMSHIELD does not submit URLs for scanning.
-- Scam-message pattern checks in English, Hindi and Punjabi.
-- Detection of possible UPI IDs and Indian mobile-number patterns in messages, shown masked.
-- UPI identifiers and phone numbers are informational indicators only; they are not checked against a fraud-report database and do not prove fraud.
-- Risk reports explain signals and limitations.
+## Current capabilities
+
+| Module | What it does | Important limit |
+|---|---|---|
+| URL scanner | Explainable URL heuristics plus optional Google Safe Browsing and VirusTotal reputation lookups | Does not visit or crawl the submitted website |
+| QR scanner | Decodes QR images in the browser and checks URL destinations; recognises UPI payment QR instructions | A payment QR is not automatically fraudulent; verify payee and amount in your payment app |
+| Message scanner | Checks English, Hindi and Punjabi messages for social-engineering signals | Rules-based; does not authenticate the sender |
+| Email scanner | Checks sender/Reply-To domain mismatch, supplied SPF/DKIM/DMARC results, brand display-name mismatch and message text | Uses fields pasted by the user; does not verify original mail headers with a provider |
+| Image text scanner | Uses browser-side Tesseract.js OCR, then analyses extracted text as a message | OCR requires an internet connection to load the library/language data; review OCR output |
+| File scanner | Calculates SHA-256, identifies basic file signatures, checks ZIP/APK-like archive structure and optionally looks up the hash in VirusTotal | Does not execute files, unpack content to disk, or upload file bytes to VirusTotal |
+| Identifier checker | Recognises Indian mobile-number and UPI-like formats, masking the value in the response | Does not identify owners or query a fraud-report database |
+
+## Technology
+
+- Frontend: HTML, CSS and vanilla JavaScript.
+- Backend: Python and FastAPI.
+- QR: jsQR (browser-side).
+- Image OCR: Tesseract.js (browser-side).
+- Validation: Pydantic.
+- Threat intelligence: Google Safe Browsing and VirusTotal, optional.
+- File analysis: Python standard library (hashlib, zipfile).
+- Tests: pytest and FastAPI TestClient.
+
+## Requirements
+
+- Python 3.10 or newer.
+- Internet connection only for optional reputation lookups and loading browser OCR assets.
+- API keys are optional. Without them, local checks still work.
 
 ## Run locally
-Requires Python 3.10+.
 
-    cd scamshield
-    python -m venv .venv
-    .venv\Scripts\activate
+Run these commands from the scamshield directory.
+
+Windows PowerShell:
+
+    py -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install --upgrade pip
     pip install -r requirements.txt
     uvicorn backend.app.main:app --reload
 
-Open http://127.0.0.1:8000
+macOS / Linux:
 
-## Optional threat-intelligence providers
-Set either or both API keys in your environment. Never commit API keys.
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install --upgrade pip
+    pip install -r requirements.txt
+    uvicorn backend.app.main:app --reload
+
+Open http://127.0.0.1:8000. API documentation is available at http://127.0.0.1:8000/docs.
+
+## Optional threat-intelligence keys
+
+Copy .env.example to .env for reference, then set the variables in your shell. The app does not automatically load .env; this avoids silently reading secrets from files.
 
 Windows PowerShell:
+
     $env:SAFE_BROWSING_API_KEY="your-google-key"
     $env:VIRUSTOTAL_API_KEY="your-virustotal-key"
     uvicorn backend.app.main:app --reload
 
-- Google Safe Browsing checks the submitted URL against its threat list.
-- VirusTotal looks up an existing URL report using its URL identifier. This integration does not upload or submit a new URL for scanning.
-- When enabled, the URL is shared with the selected third-party provider for reputation lookup. Do not check private or confidential URLs.
-- A no-match or not-found result is not a safety guarantee. Free API plans have usage limits.
+macOS / Linux:
 
-## Risk interpretation
-- **High:** strong warning signals or a known malicious match.
-- **Suspicious:** warning signals need manual verification.
-- **Low:** no warning signs found by enabled checks; it does not mean safe.
+    export SAFE_BROWSING_API_KEY="your-google-key"
+    export VIRUSTOTAL_API_KEY="your-virustotal-key"
+    uvicorn backend.app.main:app --reload
 
-## Privacy
-Message text is processed in memory and not persisted by this app. Phone numbers and possible UPI IDs are masked in the response. Do not submit OTPs, passwords, bank details or other secrets. QR decoding occurs in the browser.
+Provider behaviour:
+- Google Safe Browsing receives the URL for a threat-list check.
+- VirusTotal URL integration looks up an existing URL report; it does not submit a new URL for scanning.
+- VirusTotal file integration sends only the SHA-256 hash to look up an existing report. File bytes are not uploaded.
+- A provider may retain query metadata under its own terms. Do not submit confidential or private URLs.
+- Rate limits, unavailable providers and missing reports are shown as such; none are treated as proof of safety.
 
-## Tests
-From this directory run: pytest -q
+## Test
+
+From the scamshield directory:
+
+    pytest -q
+
+## API endpoints
+
+- GET /api/health
+- POST /api/analyze/url — JSON: {"url":"https://example.com"}
+- POST /api/analyze/message — JSON: {"message":"...","language":"en"}
+- POST /api/analyze/email — JSON: sender, reply_to, subject, body, authentication_results, language
+- POST /api/analyze/identifier — JSON: {"identifier":"9876543210"}
+- POST /api/analyze/file — multipart form field: file (10 MB maximum)
+
+Image OCR runs in the browser, then submits extracted text to the message endpoint. QR decoding also runs in the browser.
+
+## Risk interpretation and limitations
+
+- **High:** several strong signals or a known threat-intelligence match.
+- **Suspicious:** one or more warning indicators need manual verification.
+- **Low:** this check did not find strong warning indicators; it does not mean safe.
+
+The current detection engine is explainable, rule-based analysis plus optional threat-intelligence lookups. It is **not a trained machine-learning model**, and it is not a replacement for antivirus, email authentication, browser protection or professional incident response. Risk scores are heuristic prioritisation aids, not calibrated probabilities.
+
+## Privacy and safe use
+
+- Do not submit OTPs, passwords, payment PINs, bank details or other secrets.
+- Message and email content is analysed in memory and is not stored by this MVP.
+- QR decoding and image OCR occur in the browser; OCR text is sent to the local SCAMSHIELD API only when you press analyse.
+- File bytes are processed by the local API and are not uploaded to VirusTotal. Only the SHA-256 hash is sent for optional reputation lookup.
+- Uploaded files are never executed. Archive entries are inspected without extracting them.
+- Do not use this project to test links or files you do not have permission to inspect.

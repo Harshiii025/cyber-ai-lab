@@ -45,6 +45,10 @@
           <article class="tool-card active" data-tool-card="url"><div class="tool-icon blue"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h3 data-i18n="urlTitle">Suspicious link</h3><p data-i18n="urlDesc">Inspect a website address</p></div><span class="tool-arrow">↗</span></article>
           <article class="tool-card" data-tool-card="qr"><div class="tool-icon violet"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2zM14 19h3v2h-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></div><div><h3 data-i18n="qrTitle">QR code</h3><p data-i18n="qrDesc">Reveal where a QR code leads</p></div><span class="tool-arrow">↗</span></article>
           <article class="tool-card" data-tool-card="message"><div class="tool-icon amber"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5a2.5 2.5 0 0 1-1-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8h8M8 11.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h3 data-i18n="messageTitle">Scam message</h3><p data-i18n="messageDesc">Review texts and payment requests</p></div><span class="tool-arrow">↗</span></article>
+          <article class="tool-card" data-tool-card="email"><div class="tool-icon blue">✉</div><div><h3>Email check</h3><p>Sender, reply-to and content</p></div><span class="tool-arrow">↗</span></article>
+          <article class="tool-card" data-tool-card="image"><div class="tool-icon violet">▧</div><div><h3>Image text check</h3><p>OCR for scam screenshots</p></div><span class="tool-arrow">↗</span></article>
+          <article class="tool-card" data-tool-card="file"><div class="tool-icon amber">▤</div><div><h3>File check</h3><p>Static file and hash inspection</p></div><span class="tool-arrow">↗</span></article>
+          <article class="tool-card" data-tool-card="identifier"><div class="tool-icon blue">#</div><div><h3>UPI / phone format</h3><p>Check identifier format</p></div><span class="tool-arrow">↗</span></article>
         </div>
 
         <div class="checker-panel">
@@ -65,11 +69,43 @@
             <textarea id="messageInput" rows="4" maxlength="5000" placeholder="Your bank account will be blocked. Verify your KYC immediately..."></textarea>
             <div class="textarea-footer"><span data-i18n="messageHint">Remove personal details before submitting.</span><button class="primary-btn" type="submit"><span data-i18n="analyseMessage">Analyse message</span><b>→</b></button></div>
           </form>
+          <form id="emailForm" class="check-form hidden">
+            <div class="field-grid">
+              <div><label for="senderInput">Sender email / display name</label><input id="senderInput" type="text" maxlength="320" placeholder="Your Bank &lt;notice@example.com&gt;"></div>
+              <div><label for="replyToInput">Reply-To (optional)</label><input id="replyToInput" type="text" maxlength="320" placeholder="support@different-domain.example"></div>
+              <div><label for="subjectInput">Subject</label><input id="subjectInput" type="text" maxlength="500" placeholder="Urgent: verify your account"></div>
+              <div><label for="authInput">Authentication results (optional)</label><input id="authInput" type="text" maxlength="2000" placeholder="spf=fail; dkim=pass; dmarc=fail"></div>
+            </div>
+            <label for="emailBodyInput">Email message</label>
+            <textarea id="emailBodyInput" rows="4" maxlength="10000" placeholder="Paste the email text here. Remove personal information first."></textarea>
+            <div class="textarea-footer"><span class="input-hint">Manual field analysis; this does not authenticate the original email.</span><button class="primary-btn" type="submit">Analyse email <b>→</b></button></div>
+          </form>
+          <form id="imageForm" class="check-form hidden">
+            <label for="imageInput">Upload a suspicious screenshot or image</label>
+            <div class="upload-zone"><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp"><div class="upload-icon">▧</div><strong>Choose an image to extract its text</strong><span>PNG, JPG or WEBP · up to 8 MB</span></div>
+            <p class="input-hint">OCR runs in your browser using Tesseract.js. Extracted text is then sent to SCAMSHIELD message analysis.</p>
+            <div id="ocrStatus" class="input-hint" role="status"></div>
+            <label for="ocrText">Extracted text (you can edit before analysis)</label>
+            <textarea id="ocrText" rows="4" maxlength="5000" placeholder="OCR text will appear here..."></textarea>
+            <div class="textarea-footer"><span class="input-hint">Check the extracted text for accuracy.</span><button class="primary-btn" type="submit">Analyse image text <b>→</b></button></div>
+          </form>
+          <form id="fileForm" class="check-form hidden">
+            <label for="fileInput">Select a file to inspect</label>
+            <div class="upload-zone"><input id="fileInput" type="file"><div class="upload-icon">▤</div><strong>Choose a file</strong><span>Maximum 10 MB · APK, ZIP, PDF, EXE and other files</span></div>
+            <p class="input-hint">Static inspection only. The file is not executed or uploaded to VirusTotal; only its SHA-256 hash is looked up when an API key is configured.</p>
+            <button class="primary-btn" type="submit">Analyse file <b>→</b></button>
+          </form>
+          <form id="identifierForm" class="check-form hidden">
+            <label for="identifierInput">Enter an Indian mobile number or UPI ID</label>
+            <div class="input-row"><span class="input-prefix">#</span><input id="identifierInput" type="text" maxlength="128" placeholder="9876543210 or name@bank"><button class="primary-btn" type="submit">Check format <b>→</b></button></div>
+            <p class="input-hint">Format check only. SCAMSHIELD does not identify the owner or check a fraud-report database.</p>
+          </form>
           <div id="errorBox" class="error-box hidden" role="alert"></div>
           <section id="resultPanel" class="result-panel hidden" aria-live="polite">
             <div class="result-top"><div class="result-symbol" id="resultSymbol">!</div><div class="result-copy"><span class="panel-kicker" data-i18n="analysisResult">ANALYSIS RESULT</span><h3 id="resultTitle">Warning signs found</h3><p id="resultSummary"></p></div><span id="riskBadge" class="risk-badge">SUSPICIOUS</span></div>
             <div class="score-track"><div id="scoreBar"></div></div>
             <div class="findings-title" data-i18n="whyFlagged">What we noticed</div><ul id="findingsList"></ul>
+            <div id="reportMeta" class="report-meta hidden"></div>
             <div class="result-foot"><span data-i18n="resultDisclaimer">A basic check is not a guarantee. When in doubt, verify through the organisation's official app or website.</span><button id="resetBtn" class="text-btn" type="button" data-i18n="checkAnother">Check another →</button></div>
           </section>
         </div>
@@ -81,5 +117,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="/assets/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="/assets/advanced.js"></script>
 </body>
 </html>

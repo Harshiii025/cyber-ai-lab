@@ -114,3 +114,34 @@ def apply_reputation(result: dict, url: str) -> dict:
     else:
         result["findings"].append("VirusTotal is not configured; no VirusTotal lookup was performed.")
     return result
+
+
+def check_virustotal_file_hash(sha256: str) -> dict:
+    """Look up a file hash only; never upload the file bytes."""
+    import re
+
+    result = {"provider": "VirusTotal", "status": "not_configured", "stats": {}}
+    if not re.fullmatch(r"[a-fA-F0-9]{64}", sha256):
+        result["status"] = "invalid_hash"
+        return result
+    key = os.getenv("VIRUSTOTAL_API_KEY", "").strip()
+    if not key:
+        return result
+    try:
+        response = httpx.get(
+            "https://www.virustotal.com/api/v3/files/" + sha256.lower(),
+            headers={"x-apikey": key},
+            timeout=httpx.Timeout(5.0, connect=2.0),
+        )
+        if response.status_code == 404:
+            result["status"] = "not_found"
+            return result
+        response.raise_for_status()
+        raw = response.json().get("data", {}).get("attributes", {}).get("last_analysis_stats", {})
+        stats = {name: int(raw.get(name, 0) or 0)
+                 for name in ("malicious", "suspicious", "harmless", "undetected", "timeout")}
+        result["stats"] = stats
+        result["status"] = "malicious" if stats["malicious"] else "suspicious" if stats["suspicious"] else "no_match"
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+        result["status"] = "unavailable"
+    return result
