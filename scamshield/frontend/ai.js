@@ -5,18 +5,21 @@
   const button = $("aiSubmit");
   const status = $("aiStatus");
   if (!form || !button || !status) return;
+  let aiEnabled = false;
 
   async function checkConfiguration() {
     try {
       const response = await fetch("/api/ai/status");
       const data = await response.json();
       if (!response.ok) throw new Error("Could not check AI configuration.");
-      button.disabled = !data.enabled;
+      aiEnabled = Boolean(data.enabled);
+      button.disabled = !aiEnabled;
       status.textContent = data.enabled
         ? "AI review is enabled · " + data.provider + " · " + data.model + ". Your text is sent only after you press Review with AI."
         : "AI review is not configured. Add OPENAI_API_KEY to the server environment, then restart SCAMSHIELD.";
       status.classList.toggle("ready", Boolean(data.enabled));
     } catch (_) {
+      aiEnabled = false;
       button.disabled = true;
       status.textContent = "Could not check AI configuration. Make sure the SCAMSHIELD server is running.";
       status.classList.remove("ready");
@@ -61,7 +64,7 @@
         : error.message;
     } finally {
       button.innerHTML = original;
-      await checkConfiguration();
+      button.disabled = !aiEnabled;
     }
   });
 
