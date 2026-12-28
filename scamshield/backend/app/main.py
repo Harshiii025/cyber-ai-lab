@@ -1,11 +1,17 @@
 from pathlib import Path
+from collections import defaultdict, deque
+import os
+import threading
+import time
+from typing import Literal
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .analyzer import analyze_email, analyze_identifier, analyze_message, analyze_url
+from .ai_analyzer import AIAnalysisError, ai_is_configured, analyze_with_ai, get_ai_model
 from .file_scanner import MAX_FILE_BYTES, analyze_file_bytes
 from .threat_intel import apply_reputation, check_virustotal_file_hash
 
@@ -14,7 +20,7 @@ FRONTEND = ROOT / "frontend"
 
 app = FastAPI(
     title="SCAMSHIELD API",
-    version="1.0.0",
+    version="1.1.0",
     description="Explainable scam-signal analysis for links, messages, emails, identifiers and files.",
 )
 app.mount("/assets", StaticFiles(directory=FRONTEND), name="assets")
@@ -42,9 +48,105 @@ class IdentifierRequest(BaseModel):
     identifier: str = Field(min_length=1, max_length=128)
 
 
+class AIAnalysisRequest(BaseModel):
+    kind: Literal["url", "message", "email"]
+    content: str = Field(min_length=1, max_length=12000)
+    language: Literal["en", "hi", "pa"] = "en"
+
+
+_ai_request_times: dict[str, deque[float]] = defaultdict(deque)
+_ai_rate_lock = threading.Lock()
+
+
+def _enforce_ai_rate_limit(client_ip: str) -> None:
+    """Small per-process safety cap; production deployments need shared rate limiting."""
+    try:
+        limit = int(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "5"))
+    except ValueError:
+        limit = 5
+    limit = max(1, min(limit, 60))
+    now = time.monotonic()
+    with _ai_rate_lock:
+        calls = _ai_request_times[client_ip]
+        while calls and now - calls[0] >= 60:
+            calls.popleft()
+        if len(calls) >= limit:
+            raise HTTPException(status_code=429, detail="AI review limit reached. Please wait one minute.")
+        calls.append(now)
+
+
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "service": "SCAMSHIELD", "version": "1.0.0"}
+    return {"status": "ok", "service": "SCAMSHIELD", "version": "1.1.0"}
+
+
+@app.get("/api/ai/status")
+def ai_status():
+    configured = ai_is_configured()
+    return {
+        "enabled": configured,
+        "provider": "OpenAI",
+        "model": get_ai_model() if configured else None,
+        "message": "AI review is ready." if configured else "AI review is optional. Configure OPENAI_API_KEY on the server to enable it.",
+    }
+
+
+@app.post("/api/analyze/ai")
+def check_with_ai(payload: AIAnalysisRequest, request: Request):
+    if not ai_is_configured():
+        raise HTTPException(status_code=503, detail="AI review is not configured. Add OPENAI_API_KEY on the server.")
+    client_ip = request.client.host if request.client else "unknown"
+    _enforce_ai_rate_limit(client_ip)
+    try:
+        if payload.kind == "url":
+            baseline = analyze_url(payload.content)
+        else:
+            baseline = analyze_message(payload.content, payload.language)
+        ai_result = analyze_with_ai(payload.kind, payload.content, payload.language, baseline)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except AIAnalysisError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    # A second opinion can raise the displayed risk, but it can never downgrade
+    # a high-risk result from the local rules engine.
+    risk_order = {"low": 0, "suspicious": 1, "high": 2}
+    final_risk = max((baseline["risk"], ai_result["verdict"]), key=lambda item: risk_order[item])
+    score_floor = {"low": 0, "suspicious": 30, "high": 60}
+    findings = ["Local baseline: " + item for item in baseline.get("findings", [])[:6]]
+    for item in ai_result["indicators"]:
+        findings.append(
+            item["severity"].upper() + " · " + item["category"].replace("_", " ") +
+            ": " + (item["evidence"] or "No direct excerpt supplied") +
+            " — " + item["explanation"]
+        )
+    if not ai_result["indicators"]:
+        findings.append("The AI reviewer did not identify a concrete suspicious excerpt.")
+    for action in ai_result["recommended_actions"]:
+        findings.append("Recommended action: " + action)
+    titles = {
+        "high": "AI review found high-risk indicators",
+        "suspicious": "AI review recommends caution",
+        "low": "AI review found no strong indicators",
+    }
+    return {
+        "kind": "ai",
+        "risk": final_risk,
+        "score": max(int(baseline.get("score", 0)), score_floor[final_risk]),
+        "title": titles[final_risk],
+        "summary": ai_result["summary"] + " AI output is advisory and does not prove that content is safe or fraudulent.",
+        "findings": findings[:20],
+        "details": {
+            "provider": ai_result["provider"],
+            "model": ai_result["model"],
+            "ai_verdict": ai_result["verdict"],
+            "confidence": ai_result["confidence"],
+            "categories": ai_result["categories"],
+            "baseline_risk": baseline["risk"],
+        },
+        "ai_analysis": ai_result,
+        "notice": "Submitted content was sent to the configured AI provider only because the user requested this review.",
+    }
 
 
 @app.post("/api/analyze/url")
