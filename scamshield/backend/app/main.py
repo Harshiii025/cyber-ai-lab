@@ -115,7 +115,10 @@ def check_with_ai(payload: AIAnalysisRequest, request: Request):
     # A second opinion can raise the displayed risk, but it can never downgrade
     # a high-risk result from the local rules engine.
     risk_order = {"low": 0, "suspicious": 1, "high": 2}
-    final_risk = max((baseline["risk"], ai_result["verdict"]), key=lambda item: risk_order[item])
+    # Only let the AI raise risk when at least one quoted indicator was verified
+    # against the exact submitted content by ai_analyzer.
+    effective_ai_verdict = ai_result["verdict"] if ai_result["indicators"] else "low"
+    final_risk = max((baseline["risk"], effective_ai_verdict), key=lambda item: risk_order[item])
     score_floor = {"low": 0, "suspicious": 30, "high": 60}
     findings = ["Local baseline: " + item for item in baseline.get("findings", [])[:6]]
     for item in ai_result["indicators"]:
@@ -125,7 +128,7 @@ def check_with_ai(payload: AIAnalysisRequest, request: Request):
             " — " + item["explanation"]
         )
     if not ai_result["indicators"]:
-        findings.append("The AI reviewer did not identify a concrete suspicious excerpt.")
+        findings.append("The AI reviewer returned no evidence excerpt that could be verified against the submitted content; its risk label was not used to raise the combined risk.")
     for action in ai_result["recommended_actions"]:
         findings.append("Recommended action: " + action)
     titles = {
@@ -144,6 +147,7 @@ def check_with_ai(payload: AIAnalysisRequest, request: Request):
             "provider": ai_result["provider"],
             "model": ai_result["model"],
             "ai_verdict": ai_result["verdict"],
+            "effective_ai_verdict": effective_ai_verdict,
             "confidence": ai_result["confidence"],
             "categories": ai_result["categories"],
             "baseline_risk": baseline["risk"],
