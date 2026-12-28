@@ -53,7 +53,7 @@
     }
     if (data.details && data.details.provider) {
       parts.push("AI review: " + data.details.provider + " · " + data.details.model +
-        " · " + data.details.confidence + "% confidence · AI verdict: " + data.details.ai_verdict);
+        " · self-assessed confidence " + data.details.confidence + "/100 · AI verdict: " + data.details.ai_verdict);
     }
     if (data.reputation) parts.push("Reputation lookup: " + data.reputation.status);
     if (data.virustotal) parts.push("VirusTotal URL lookup: " + data.virustotal.status);
