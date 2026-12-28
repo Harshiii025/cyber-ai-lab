@@ -49,6 +49,7 @@
           <article class="tool-card" data-tool-card="image"><div class="tool-icon violet">▧</div><div><h3>Image text check</h3><p>OCR for scam screenshots</p></div><span class="tool-arrow">↗</span></article>
           <article class="tool-card" data-tool-card="file"><div class="tool-icon amber">▤</div><div><h3>File check</h3><p>Static file and hash inspection</p></div><span class="tool-arrow">↗</span></article>
           <article class="tool-card" data-tool-card="identifier"><div class="tool-icon blue">#</div><div><h3>UPI / phone format</h3><p>Check identifier format</p></div><span class="tool-arrow">↗</span></article>
+          <article class="tool-card" data-tool-card="ai"><div class="tool-icon violet">✦</div><div><h3>AI threat analyst</h3><p>Get a second opinion with AI</p></div><span class="tool-arrow">↗</span></article>
         </div>
 
         <div class="checker-panel">
@@ -100,6 +101,20 @@
             <div class="input-row"><span class="input-prefix">#</span><input id="identifierInput" type="text" maxlength="128" placeholder="9876543210 or name@bank"><button class="primary-btn" type="submit">Check format <b>→</b></button></div>
             <p class="input-hint">Format check only. SCAMSHIELD does not identify the owner or check a fraud-report database.</p>
           </form>
+          <form id="aiForm" class="check-form hidden">
+            <label for="aiKind">What are you asking SCAMSHIELD AI to review?</label>
+            <select id="aiKind" class="ai-select">
+              <option value="message">Suspicious message or SMS</option>
+              <option value="url">Website link or URL</option>
+              <option value="email">Email (include sender, subject and body)</option>
+            </select>
+            <label for="aiContent">Paste the suspicious content</label>
+            <textarea id="aiContent" rows="6" maxlength="12000" required placeholder="Paste the message, URL, or email here. Remove names, phone numbers, OTPs, passwords, account numbers and other private details first."></textarea>
+            <p class="input-hint">AI review is optional and may use a paid OpenAI API account. The submitted text is sent to OpenAI only after you request this review.</p>
+            <label class="ai-consent"><input id="aiConsent" type="checkbox" required><span>I understand that this content will be sent to the configured OpenAI API for analysis.</span></label>
+            <div class="ai-status" id="aiStatus" role="status">Checking AI configuration…</div>
+            <div class="textarea-footer"><span class="input-hint">Never paste OTPs, passwords, UPI PINs or banking secrets.</span><button id="aiSubmit" class="primary-btn" type="submit" disabled>Review with AI <b>→</b></button></div>
+          </form>
           <div id="errorBox" class="error-box hidden" role="alert"></div>
           <section id="resultPanel" class="result-panel hidden" aria-live="polite">
             <div class="result-top"><div class="result-symbol" id="resultSymbol">!</div><div class="result-copy"><span class="panel-kicker" data-i18n="analysisResult">ANALYSIS RESULT</span><h3 id="resultTitle">Warning signs found</h3><p id="resultSummary"></p></div><span id="riskBadge" class="risk-badge">SUSPICIOUS</span></div>
@@ -129,5 +144,6 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="/assets/advanced.js"></script>
   <script src="/assets/history.js"></script>
+  <script src="/assets/ai.js"></script>
 </body>
 </html>
