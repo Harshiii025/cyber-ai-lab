@@ -99,9 +99,13 @@ def check_with_ai(payload: AIAnalysisRequest, request: Request):
     _enforce_ai_rate_limit(client_ip)
     try:
         if payload.kind == "url":
+            if len(payload.content.strip()) > 2048:
+                raise ValueError("Enter a URL of up to 2048 characters.")
             baseline = analyze_url(payload.content)
         else:
-            baseline = analyze_message(payload.content, payload.language)
+            # The local phrase scanner has a 5,000-character cap. The AI review
+            # may accept longer pasted emails, while the baseline uses a bounded prefix.
+            baseline = analyze_message(payload.content[:5000], payload.language)
         ai_result = analyze_with_ai(payload.kind, payload.content, payload.language, baseline)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
