@@ -100,7 +100,7 @@ macOS / Linux:
 
 The AI threat analyst appears in the app when the server key is detected. The user must paste the content, tick the consent checkbox and press Review with AI. The endpoint accepts URLs, messages and pasted email text, and uses the Responses API with strict JSON Schema output. store=false is sent for each request. The local rules baseline is included as context, and the combined risk can never be lower than the local baseline. A simple per-process limit defaults to five AI reviews per minute per client IP; public deployments should add authentication and a shared, production-grade rate limiter.
 
-AI requests may incur API charges. A ChatGPT plan does not itself provide an OpenAI API key. The AI review is a second opinion, not proof of fraud or safety. It does not open links, inspect original email headers, verify bank accounts, or execute tools.
+AI requests may incur API charges. A ChatGPT plan does not itself provide an OpenAI API key. The AI review is a second opinion, not proof of fraud or safety. It does not open links, inspect original email headers, verify bank accounts, or execute tools. AI-generated evidence excerpts are checked against the submitted text before they can raise the combined risk. The displayed confidence is the model's self-assessment, not a calibrated probability.
 
 Data note: store=false disables normal Responses API application-state storage for that request, but it does not by itself disable abuse-monitoring logs. OpenAI documents that standard API abuse-monitoring logs may contain request/response content and are generally retained for up to 30 days; organisation-level retention controls may differ. Do not send OTPs, passwords, UPI PINs, account numbers, confidential business information or other sensitive content. See [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) and [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses).
 
@@ -134,7 +134,7 @@ The local scanners use explainable rules plus optional threat-intelligence looku
 ## Privacy and safe use
 
 - Do not submit OTPs, passwords, payment PINs, bank details or other secrets.
-- Standard message and email scans are analysed in memory and are not stored by this MVP. The optional AI feature sends only the text submitted in its form to the configured OpenAI API after explicit user action and consent.
+- Standard message and email scans are analysed in memory and are not stored by this MVP. Scan history saves only the tool label, result title, risk label and timestamp in browser local storage. The optional AI feature sends only the text submitted in its form to the configured OpenAI API after explicit user action and consent.
 - QR decoding and image OCR occur in the browser; OCR text is sent to the local SCAMSHIELD API only when you press analyse.
 - File bytes are processed by the local API and are not uploaded to VirusTotal. Only the SHA-256 hash is sent for optional reputation lookup.
 - Uploaded files are never executed. Archive entries are inspected without extracting them.
